@@ -1,0 +1,72 @@
+package csv
+
+import std.text
+import vec
+
+fn needsQuotes(value String, separator u64) bool {
+    const size = text.ByteLen(value)
+    if isBlank(byteAt(value, 0)) return true
+    var index u64 = 0
+    while index < size {
+        const code = byteAt(value, index)
+        if code == separator || code == 34 return true
+        if code == 10 || code == 13 return true
+        index += 1
+    }
+    false
+}
+
+fn quote(value String) String {
+    const size = text.ByteLen(value)
+    var out = "\""
+    var start u64 = 0
+    while start < size {
+        const end = next(value, 34, start)
+        out += slice(value, start, end)
+        if end < size {
+            out += "\"\""
+        }
+        start = end + 1
+    }
+    out + "\""
+}
+
+// Writes one record, line end included. Fields are quoted only where they
+// have to be. A record of a single empty field is written as two quotes,
+// because an empty line holds no record.
+fn Line(record vec.Vec<String>, options Options) String {
+    var separator = ","
+    const chosen = options.Separator
+    if chosen != 44 {
+        separator = textOf(chosen)
+    }
+    var out = ""
+    record.Each(
+        fn(index usize, value String) void capture(separator, chosen, &out) {
+            if index > 0 {
+                out += separator
+            }
+            if needsQuotes(value, chosen) {
+                out += quote(value)
+            } else {
+                out += value
+            }
+        }
+    )
+    if out == "" && record.Len() == 1 return "\"\"\n"
+    out + "\n"
+}
+
+fn textOf(code u64) String {
+    var builder = text.NewBuilder()
+    match builder.WriteCodePoint(code) {
+        Ok(written): {}
+        Err(error): {
+            return ""
+        }
+    }
+    const made = builder.Finish() else {
+        return ""
+    }
+    made
+}

@@ -1,0 +1,37 @@
+package csv
+
+import std.text
+import vec
+
+// Finds the fields of a record by the names in the first one.
+struct Header {
+    places vec.Map<usize>
+
+    // Counts the names.
+    fn Len(self) usize {
+        self.places.Len()
+    }
+
+    // Returns the field of a record under a name, or nothing when the name
+    // is unknown or the record is too short.
+    fn Field(self, record vec.Vec<String>, name String) Option<String> {
+        const place = self.places.At(name, samePlace) else {
+            return .None
+        }
+        record.At(place, text.Copy)
+    }
+}
+
+fn samePlace(place usize) usize {
+    place
+}
+
+// Reads the names from a record. When a name repeats, the last field with it
+// is the one found.
+fn NewHeader(record vec.Vec<String>) Header {
+    var places = vec.NewMap<usize>()
+    record.Each(fn(index usize, name String) void capture(&places) {
+        discard places.Set(text.Copy(name), index)
+    })
+    Header { places = places }
+}
