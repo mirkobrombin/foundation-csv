@@ -59,7 +59,7 @@ struct Reader {
     pending String
     record vec.Vec<String>
     // Holds what a quoted field has so far, while it spans lines.
-    open String
+    open vec.Text
     inside bool
     line u64
     first u64
@@ -149,7 +149,7 @@ struct Reader {
             return
         }
         if ended {
-            self.open += "\n"
+            self.open.Add("\n")
         }
     }
 
@@ -174,7 +174,7 @@ struct Reader {
         }
         if byteAt(line, start) == 34 {
             self.inside = true
-            self.open = ""
+            discard self.open.Take()
             return self.quoted(line, start + 1)
         }
         const separator = self.options.Separator
@@ -194,11 +194,11 @@ struct Reader {
         var start = from
         while true {
             const quote = next(line, 34, start)
-            self.open += slice(line, start, quote)
+            self.open.Add(slice(line, start, quote))
             if quote == size return size + 1
             const after = byteAt(line, quote + 1)
             if quote + 1 == size || after == self.options.Separator {
-                const value = replace self.open with ""
+                const value = self.open.Take()
                 self.inside = false
                 self.record.Push($value)
                 return quote + 2
@@ -207,7 +207,7 @@ struct Reader {
                 self.fail(.OpenQuote, quote + 1)
                 return size + 1
             }
-            self.open += "\""
+            self.open.Add("\"")
             start = quote + 2
         }
         size + 1
@@ -239,7 +239,7 @@ fn NewReaderWith(options Options) Reader {
         options = options
         pending = ""
         record = vec.New<String>()
-        open = ""
+        open = vec.NewText()
         inside = false
         line = 0
         first = 0

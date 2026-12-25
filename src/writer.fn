@@ -18,17 +18,19 @@ fn needsQuotes(value String, separator u64) bool {
 
 fn quote(value String) String {
     const size = text.ByteLen(value)
-    var out = "\""
+    var out = vec.NewText()
+    out.Add("\"")
     var start u64 = 0
     while start < size {
         const end = next(value, 34, start)
-        out += slice(value, start, end)
+        out.Add(slice(value, start, end))
         if end < size {
-            out += "\"\""
+            out.Add("\"\"")
         }
         start = end + 1
     }
-    out + "\""
+    out.Add("\"")
+    out.Take()
 }
 
 // Writes one record, line end included. Fields are quoted only where they
@@ -40,21 +42,22 @@ fn Line(record vec.Vec<String>, options Options) String {
     if chosen != 44 {
         separator = textOf(chosen)
     }
-    var out = ""
+    var out = vec.NewText()
     record.Each(
         fn(index usize, value String) void capture(separator, chosen, &out) {
             if index > 0 {
-                out += separator
+                out.Add(separator)
             }
             if needsQuotes(value, chosen) {
-                out += quote(value)
+                out.Add(quote(value))
             } else {
-                out += value
+                out.Add(value)
             }
         }
     )
-    if out == "" && record.Len() == 1 return "\"\"\n"
-    out + "\n"
+    if out.Len() == 0 && record.Len() == 1 return "\"\"\n"
+    out.Add("\n")
+    out.Take()
 }
 
 fn textOf(code u64) String {
